@@ -1,0 +1,72 @@
+# OpenTelemetry Collector: receives OTLP traces from the app and forwards them to the backend.
+# Default backend is Jaeger/Tempo-style OTLP (set BACKEND_ENDPOINT). To use AWS X-Ray instead,
+# swap the exporter for `awsxray` (needs an IRSA role with xray:PutTraceSegments) - see README.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: otel-collector-config
+  namespace: it-service-desk
+data:
+  config.yaml: |
+    receivers:
+      otlp:
+        protocols:
+          grpc:
+            endpoint: 0.0.0.0:4317
+    processors:
+      memory_limiter:
+        check_interval: 1s
+        limit_mib: 300
+      batch: {}
+    exporters:
+      otlp/backend:
+        endpoint: ${env:BACKEND_ENDPOINT}
+        tls:
+          insecure: true
+    service:
+      pipelines:
+        traces:
+          receivers: [otlp]
+          processors: [memory_limiter, batch]
+          exporters: [otlp/backend]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: otel-collector
+  namespace: it-service-desk
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: otel-collector}
+  template:
+    metadata:
+      labels: {app: otel-collector}
+    spec:
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: collector
+          image: otel/opentelemetry-collector-contrib:0.116.1
+          args: ["--config=/etc/otel/config.yaml"]
+          env:
+            - name: BACKEND_ENDPOINT
+              value: "jaeger-collector.observability.svc:4317"   # change to your Tempo/Jaeger OTLP endpoint
+          ports: [{containerPort: 4317}]
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {memory: 400Mi}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: ["ALL"]}}
+          volumeMounts:
+            - {name: config, mountPath: /etc/otel}
+      volumes:
+        - name: config
+          configMap: {name: otel-collector-config}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: otel-collector
+  namespace: it-service-desk
+spec:
+  selector: {app: otel-collector}
+  ports: [{name: otlp-grpc, port: 4317}]

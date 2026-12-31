@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+.git/
+.kb_index/
+tests/
+k8s/
+README.md
+.env
+.dockerignore
+Dockerfile

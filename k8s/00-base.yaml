@@ -1,0 +1,35 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: it-service-desk
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: it-service-desk
+  namespace: it-service-desk
+  annotations:
+    # Optional IRSA role; only needed when SNS_TOPIC_ARN is set (sns:Publish).
+    # eks.amazonaws.com/role-arn: arn:aws:iam::<ACCOUNT_ID>:role/it-service-desk
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: it-service-desk-config
+  namespace: it-service-desk
+data:
+  LLM_PROVIDER: "groq"
+  # LLM_MODEL: "groq/llama-3.3-70b-versatile"
+  TICKET_BACKEND: "jira"
+  JIRA_BASE_URL: "https://your-company.atlassian.net"
+  JIRA_PROJECT_KEY: "ITSD"
+  JIRA_ISSUE_TYPE: "Task"
+  # SNS_TOPIC_ARN: "arn:aws:sns:us-east-1:<ACCOUNT_ID>:it-helpdesk-notifications"
+  AWS_REGION: "us-east-1"
+  REDIS_URL: "redis://redis:6379/0"
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector:4317"
+  OTEL_SERVICE_NAME: "it-service-desk-crewai"
+  DEPLOYMENT_ENVIRONMENT: "prod"
+  LOG_LEVEL: "INFO"

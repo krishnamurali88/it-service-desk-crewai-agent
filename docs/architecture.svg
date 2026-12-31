@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 720" width="1240" height="720" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <title>IT Service Desk Agent (CrewAI) - architecture</title>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#37474f"/>
+    </marker>
+    <marker id="arrd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#8e24aa"/>
+    </marker>
+    <marker id="arro" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#00897b"/>
+    </marker>
+  </defs>
+
+  <rect width="1240" height="720" fill="#ffffff"/>
+  <text x="20" y="30" font-size="20" font-weight="bold" fill="#232f3e">IT Service Desk Agent - CrewAI + LangChain on Amazon EKS</text>
+
+  <!-- EKS boundary -->
+  <rect x="440" y="80" width="590" height="580" rx="10" fill="#f4f8ff" stroke="#326ce5" stroke-width="2" stroke-dasharray="8 5"/>
+  <text x="455" y="102" font-weight="bold" fill="#326ce5">Amazon EKS - namespace it-service-desk</text>
+
+  <!-- Entry path -->
+  <rect x="20" y="150" width="100" height="60" rx="8" fill="#eceff1" stroke="#37474f"/>
+  <text x="70" y="185" text-anchor="middle">Employee</text>
+  <rect x="150" y="150" width="110" height="60" rx="8" fill="#fff3e0" stroke="#ef6c00"/>
+  <text x="205" y="175" text-anchor="middle" font-weight="bold">Streamlit UI</text>
+  <text x="205" y="193" text-anchor="middle" font-size="11">ui/app.py</text>
+  <rect x="290" y="150" width="110" height="60" rx="8" fill="#fff3e0" stroke="#ef6c00"/>
+  <text x="345" y="175" text-anchor="middle" font-weight="bold">ALB Ingress</text>
+  <text x="345" y="193" text-anchor="middle" font-size="11">LB Controller</text>
+  <line x1="120" y1="180" x2="148" y2="180" stroke="#37474f" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="260" y1="180" x2="288" y2="180" stroke="#37474f" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="274" y="140" text-anchor="middle" font-size="10" fill="#546e7a">POST /chat</text>
+  <line x1="400" y1="180" x2="458" y2="180" stroke="#37474f" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- Evals -->
+  <rect x="20" y="260" width="140" height="55" rx="8" fill="#fff8e1" stroke="#f9a825"/>
+  <text x="90" y="284" text-anchor="middle" font-weight="bold">Evals runner</text>
+  <text x="90" y="301" text-anchor="middle" font-size="11">evals/run_evals.py</text>
+  <line x1="150" y1="260" x2="330" y2="212" stroke="#37474f" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="250" y="250" font-size="10" fill="#546e7a">POST /chat (mock tickets)</text>
+
+  <!-- Pod -->
+  <rect x="460" y="130" width="200" height="100" rx="8" fill="#e8f0fe" stroke="#326ce5" stroke-width="2"/>
+  <text x="560" y="155" text-anchor="middle" font-weight="bold">Deployment: it-service-desk</text>
+  <text x="560" y="174" text-anchor="middle" font-size="11">FastAPI /chat, /healthz, /readyz</text>
+  <text x="560" y="191" text-anchor="middle" font-size="11">2-8 pods (HPA), non-root</text>
+  <text x="560" y="208" text-anchor="middle" font-size="11">/metrics + OTLP + JSON logs</text>
+  <line x1="560" y1="230" x2="560" y2="298" stroke="#37474f" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="568" y="268" font-size="10" fill="#546e7a">message + history</text>
+
+  <!-- CrewAI crew -->
+  <rect x="460" y="300" width="360" height="140" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="2"/>
+  <text x="475" y="320" font-weight="bold" fill="#1a73e8">CrewAI crew (sequential)</text>
+  <rect x="475" y="332" width="150" height="75" rx="8" fill="#ffffff" stroke="#1a73e8"/>
+  <text x="550" y="355" text-anchor="middle" font-weight="bold">Support Specialist</text>
+  <text x="550" y="373" text-anchor="middle" font-size="11">first-line steps</text>
+  <text x="550" y="389" text-anchor="middle" font-size="11">decides: ticket needed?</text>
+  <rect x="655" y="332" width="150" height="75" rx="8" fill="#ffffff" stroke="#1a73e8"/>
+  <text x="730" y="355" text-anchor="middle" font-weight="bold">Ticket Coordinator</text>
+  <text x="730" y="373" text-anchor="middle" font-size="11">+ ticket skill</text>
+  <text x="730" y="389" text-anchor="middle" font-size="11">writes final reply</text>
+  <line x1="625" y1="370" x2="653" y2="370" stroke="#37474f" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- LLM -->
+  <rect x="240" y="335" width="170" height="70" rx="8" fill="#f3e5f5" stroke="#8e24aa" stroke-width="2"/>
+  <text x="325" y="358" text-anchor="middle" font-weight="bold">Groq / xAI Grok</text>
+  <text x="325" y="376" text-anchor="middle" font-size="11">Llama 3.3 70B (default)</text>
+  <text x="325" y="392" text-anchor="middle" font-size="11">via LiteLLM, HTTPS egress</text>
+  <line x1="460" y1="370" x2="412" y2="370" stroke="#37474f" stroke-width="2" marker-start="url(#arr)" marker-end="url(#arr)"/>
+  <line x1="160" y1="300" x2="238" y2="345" stroke="#8e24aa" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrd)"/>
+  <text x="168" y="338" font-size="10" fill="#8e24aa">LLM judge</text>
+
+  <!-- Tools -->
+  <rect x="460" y="480" width="165" height="75" rx="8" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2"/>
+  <text x="542" y="503" text-anchor="middle" font-weight="bold">search_knowledge_base</text>
+  <text x="542" y="521" text-anchor="middle" font-size="11">LangChain + FastEmbed</text>
+  <text x="542" y="537" text-anchor="middle" font-size="11">FAISS (baked in image)</text>
+  <rect x="640" y="480" width="160" height="75" rx="8" fill="#fff3e0" stroke="#ef6c00" stroke-width="2"/>
+  <text x="720" y="503" text-anchor="middle" font-weight="bold">create_ticket</text>
+  <text x="720" y="521" text-anchor="middle" font-size="11">Jira REST v3 + SNS</text>
+  <text x="720" y="537" text-anchor="middle" font-size="11">de-duplicated per session</text>
+  <line x1="542" y1="440" x2="542" y2="478" stroke="#37474f" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="720" y1="440" x2="720" y2="478" stroke="#37474f" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- Secrets / config -->
+  <rect x="460" y="590" width="340" height="50" rx="8" fill="#fce4ec" stroke="#c2185b"/>
+  <text x="630" y="612" text-anchor="middle" font-weight="bold">Kubernetes Secret + ConfigMap</text>
+  <text x="630" y="629" text-anchor="middle" font-size="11">LLM API key, Jira token, settings (env vars)</text>
+  <line x1="720" y1="590" x2="720" y2="557" stroke="#c2185b" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arr)"/>
+  <text x="728" y="577" font-size="10" fill="#c2185b">Jira credentials</text>
+
+  <!-- Redis -->
+  <rect x="860" y="330" width="150" height="55" rx="8" fill="#ffebee" stroke="#c62828"/>
+  <text x="935" y="355" text-anchor="middle" font-weight="bold">Redis</text>
+  <text x="935" y="372" text-anchor="middle" font-size="11">chat memory, 7-day TTL</text>
+  <line x1="822" y1="358" x2="858" y2="358" stroke="#37474f" stroke-width="2" marker-start="url(#arr)" marker-end="url(#arr)"/>
+
+  <!-- Observability inside the cluster -->
+  <rect x="860" y="125" width="150" height="50" rx="8" fill="#e0f2f1" stroke="#00897b"/>
+  <text x="935" y="146" text-anchor="middle" font-weight="bold">OTel Collector</text>
+  <text x="935" y="163" text-anchor="middle" font-size="11">OTLP gRPC traces</text>
+  <rect x="860" y="185" width="150" height="50" rx="8" fill="#e0f2f1" stroke="#00897b"/>
+  <text x="935" y="206" text-anchor="middle" font-weight="bold">Prometheus</text>
+  <text x="935" y="223" text-anchor="middle" font-size="11">ServiceMonitor + alerts</text>
+  <rect x="860" y="245" width="150" height="50" rx="8" fill="#e0f2f1" stroke="#00897b"/>
+  <text x="935" y="266" text-anchor="middle" font-weight="bold">Fluent Bit</text>
+  <text x="935" y="283" text-anchor="middle" font-size="11">container stdout (JSON)</text>
+  <line x1="662" y1="160" x2="858" y2="150" stroke="#00897b" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arro)"/>
+  <line x1="858" y1="210" x2="662" y2="195" stroke="#00897b" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arro)"/>
+  <text x="760" y="226" text-anchor="middle" font-size="10" fill="#00897b">scrape /metrics</text>
+  <line x1="662" y1="220" x2="858" y2="270" stroke="#00897b" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arro)"/>
+  <text x="716" y="143" font-size="10" fill="#00897b">spans (OpenInference)</text>
+
+  <!-- Observability backends -->
+  <rect x="1075" y="125" width="145" height="50" rx="8" fill="#e0f2f1" stroke="#00897b" stroke-width="2"/>
+  <text x="1147" y="146" text-anchor="middle" font-weight="bold">Jaeger / Tempo</text>
+  <text x="1147" y="163" text-anchor="middle" font-size="11">or AWS X-Ray</text>
+  <rect x="1075" y="185" width="145" height="50" rx="8" fill="#e0f2f1" stroke="#00897b" stroke-width="2"/>
+  <text x="1147" y="206" text-anchor="middle" font-weight="bold">Grafana</text>
+  <text x="1147" y="223" text-anchor="middle" font-size="11">dashboards, Alertmanager</text>
+  <rect x="1075" y="245" width="145" height="50" rx="8" fill="#e0f2f1" stroke="#00897b" stroke-width="2"/>
+  <text x="1147" y="266" text-anchor="middle" font-weight="bold">CloudWatch Logs</text>
+  <text x="1147" y="283" text-anchor="middle" font-size="11">Logs Insights</text>
+  <line x1="1010" y1="150" x2="1073" y2="150" stroke="#00897b" stroke-width="2" marker-end="url(#arro)"/>
+  <line x1="1010" y1="210" x2="1073" y2="210" stroke="#00897b" stroke-width="2" marker-end="url(#arro)"/>
+  <line x1="1010" y1="270" x2="1073" y2="270" stroke="#00897b" stroke-width="2" marker-end="url(#arro)"/>
+
+  <!-- Ticketing chain -->
+  <rect x="1075" y="440" width="145" height="50" rx="8" fill="#e3f2fd" stroke="#0052cc"/>
+  <text x="1147" y="470" text-anchor="middle" font-weight="bold">Jira Cloud</text>
+  <rect x="1075" y="520" width="145" height="50" rx="8" fill="#fce4ec" stroke="#c2185b"/>
+  <text x="1147" y="542" text-anchor="middle" font-weight="bold">SNS topic</text>
+  <text x="1147" y="559" text-anchor="middle" font-size="11">via IRSA role</text>
+  <rect x="1075" y="600" width="145" height="30" rx="8" fill="#eceff1" stroke="#37474f"/>
+  <text x="1147" y="620" text-anchor="middle" font-size="12">Support team email</text>
+  <line x1="802" y1="505" x2="1073" y2="466" stroke="#37474f" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="940" y="470" font-size="10" fill="#546e7a">REST API</text>
+  <line x1="802" y1="530" x2="1073" y2="545" stroke="#37474f" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="940" y="548" font-size="10" fill="#546e7a">publish</text>
+  <line x1="1147" y1="570" x2="1147" y2="598" stroke="#37474f" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- Build and delivery -->
+  <rect x="20" y="580" width="140" height="45" rx="8" fill="#e8f5e9" stroke="#2e7d32"/>
+  <text x="90" y="600" text-anchor="middle" font-weight="bold">KBDocs/ PDFs</text>
+  <text x="90" y="616" text-anchor="middle" font-size="11">prompts, skills</text>
+  <rect x="20" y="480" width="140" height="55" rx="8" fill="#fff3e0" stroke="#ef6c00" stroke-width="2"/>
+  <text x="90" y="503" text-anchor="middle" font-weight="bold">Amazon ECR</text>
+  <text x="90" y="520" text-anchor="middle" font-size="11">container image</text>
+  <line x1="90" y1="580" x2="90" y2="537" stroke="#37474f" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="98" y="562" font-size="10" fill="#546e7a">docker build: embed + index</text>
+  <line x1="160" y1="507" x2="438" y2="507" stroke="#8e24aa" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrd)"/>
+  <text x="300" y="499" text-anchor="middle" font-size="10" fill="#8e24aa">image pull (nodes)</text>
+
+  <!-- Legend -->
+  <text x="20" y="658" font-size="12" font-weight="bold" fill="#232f3e">Legend</text>
+  <line x1="20" y1="674" x2="60" y2="674" stroke="#37474f" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="68" y="678" font-size="11">request / data flow</text>
+  <line x1="20" y1="692" x2="60" y2="692" stroke="#8e24aa" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="68" y="696" font-size="11">delivery / evaluation / config</text>
+  <line x1="240" y1="674" x2="280" y2="674" stroke="#00897b" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="288" y="678" font-size="11">observability (metrics, traces, logs)</text>
+</svg>

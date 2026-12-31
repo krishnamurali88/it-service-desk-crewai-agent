@@ -1,0 +1,43 @@
+# Requires the Prometheus Operator CRDs (kube-prometheus-stack). Apply only after it is installed.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: it-service-desk
+  namespace: it-service-desk
+  labels: {release: kube-prometheus-stack}   # must match your Prometheus serviceMonitorSelector
+spec:
+  selector:
+    matchLabels: {app: it-service-desk}
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: it-service-desk
+  namespace: it-service-desk
+  labels: {release: kube-prometheus-stack}
+spec:
+  groups:
+    - name: it-service-desk
+      rules:
+        - alert: ITSDHighErrorRate
+          expr: sum(rate(itsd_chat_requests_total{outcome!="success"}[5m])) / sum(rate(itsd_chat_requests_total[5m])) > 0.1
+          for: 10m
+          labels: {severity: warning}
+          annotations: {summary: "More than 10% of chat requests are failing"}
+        - alert: ITSDSlowResponses
+          expr: histogram_quantile(0.95, sum(rate(itsd_chat_duration_seconds_bucket[5m])) by (le)) > 30
+          for: 10m
+          labels: {severity: warning}
+          annotations: {summary: "p95 chat latency above 30s"}
+        - alert: ITSDTicketCreationFailing
+          expr: sum(increase(itsd_tool_calls_total{tool="create_ticket",outcome="error"}[15m])) > 2
+          labels: {severity: critical}
+          annotations: {summary: "Ticket creation (Jira) is failing"}
+        - alert: ITSDKnowledgeBaseFailing
+          expr: sum(increase(itsd_tool_calls_total{tool="search_knowledge_base",outcome="error"}[15m])) > 0
+          labels: {severity: warning}
+          annotations: {summary: "Knowledge base search errors"}

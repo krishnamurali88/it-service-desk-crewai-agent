@@ -1,0 +1,127 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: it-service-desk
+  namespace: it-service-desk
+  labels: {app: it-service-desk}
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: it-service-desk}
+  strategy:
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  template:
+    metadata:
+      labels: {app: it-service-desk}
+    spec:
+      serviceAccountName: it-service-desk
+      terminationGracePeriodSeconds: 130   # let in-flight (slow) agent calls finish
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: {type: RuntimeDefault}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: {app: it-service-desk}
+      containers:
+        - name: app
+          # Replace with your ECR image, e.g. <ACCOUNT_ID>.dkr.ecr.<REGION>.amazonaws.com/it-service-desk-crewai:1.0.0
+          image: it-service-desk-crewai:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 8000}
+          envFrom:
+            - configMapRef: {name: it-service-desk-config}
+            - secretRef: {name: it-service-desk-secrets}
+          env:
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: "k8s.namespace.name=it-service-desk"
+            - name: K8S_POD_NAME
+              valueFrom: {fieldRef: {fieldPath: metadata.name}}
+          resources:
+            requests: {cpu: 250m, memory: 768Mi}
+            limits: {memory: 1536Mi}
+          startupProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 20
+            timeoutSeconds: 3
+          lifecycle:
+            preStop:
+              exec: {command: ["sleep", "10"]}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: it-service-desk
+  namespace: it-service-desk
+  labels: {app: it-service-desk}
+spec:
+  selector: {app: it-service-desk}
+  ports:
+    - {name: http, port: 80, targetPort: http}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: it-service-desk
+  namespace: it-service-desk
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: it-service-desk}
+  minReplicas: 2
+  maxReplicas: 8
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: {type: Utilization, averageUtilization: 70}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: it-service-desk
+  namespace: it-service-desk
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {app: it-service-desk}
+---
+# Internal ALB via the AWS Load Balancer Controller. Add TLS annotations (ACM cert) and
+# authentication (e.g. ALB OIDC) before exposing: the API itself has no auth.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: it-service-desk
+  namespace: it-service-desk
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internal
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/healthcheck-path: /readyz
+    alb.ingress.kubernetes.io/load-balancer-attributes: idle_timeout.timeout_seconds=300
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80}]'
+spec:
+  ingressClassName: alb
+  rules:
+    - http:
+        paths:
+          - path: /chat
+            pathType: Prefix
+            backend: {service: {name: it-service-desk, port: {number: 80}}}
